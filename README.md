@@ -3,7 +3,7 @@
 A simplified, educational limit order matching engine in Java, using price-time priority.
 It compares a naive list-scan engine with an optimized one (ordered tree + FIFO queues + hash map).
 
-**Status:** data types and the `MatchingEngine` contract are done. No engine code yet.
+**Status:** naive engine done and tested. The optimized engine and benchmark are not started.
 
 ## Structure
 
