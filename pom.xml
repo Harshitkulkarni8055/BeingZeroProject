@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Maven's project file: says who we are, which Java we use, and which libraries we need. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.matchbook</groupId>
+    <artifactId>matchbook</artifactId>
+    <!-- SNAPSHOT means "still in development". -->
+    <version>0.1.0-SNAPSHOT</version>
+
+    <properties>
+        <!-- "release" also blocks use of APIs newer than Java 17, so every teammate's build agrees. -->
+        <maven.compiler.release>17</maven.compiler.release>
+        <!-- Fixed encoding: otherwise the result could depend on each machine's default. -->
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <!-- JUnit 5 for tests. Scope "test" keeps it out of the engine itself. -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>5.11.4</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Plugin versions are pinned so builds do not change with the installed Maven version. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+            </plugin>
+            <!-- Surefire is the plugin that runs our JUnit tests during "mvn test". -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.5.2</version>
+            </plugin>
+        </plugins>
+    </build>
+</project>

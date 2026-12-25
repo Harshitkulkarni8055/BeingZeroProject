@@ -1,0 +1,15 @@
+# Compiled output: always rebuilt from source, so it does not belong in Git
+target/
+*.class
+
+# Personal IDE settings: these differ for each teammate
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Operating system files
+.DS_Store
+Thumbs.db

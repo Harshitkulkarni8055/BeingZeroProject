@@ -1,0 +1,3 @@
+# Store text with LF in Git so teammates on different systems do not get noisy diffs
+* text=auto
+*.pdf binary
