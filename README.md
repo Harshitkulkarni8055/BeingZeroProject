@@ -14,7 +14,7 @@ It has two engines that give identical results:
 This is an educational simulator. It handles limit orders for one instrument, one event at a time, and
 does not copy any real exchange's full rulebook.
 
-**Status:** both engines and the benchmark module are done and tested. The dashboard is not started.
+**Status:** both engines, the benchmark module, the Spring Boot REST API, and the React dashboard are implemented and tested. The benchmark CSV currently contains one measured size (10,000 events).
 
 ## 2. Architecture
 
@@ -34,6 +34,7 @@ does not copy any real exchange's full rulebook.
 | `engine.naive` | `NaiveMatchingEngine` |
 | `engine.optimized` | `OptimizedMatchingEngine` |
 | `benchmark` | Event stream generator, measurements and reports |
+| `api` | Spring Boot REST controllers, DTOs, and services |
 
 Design rules:
 
@@ -82,7 +83,7 @@ mvn compile
 ```
 
 The engines are a library, so there is no trading screen to start. The runnable program is the benchmark
-(section 7). To use an engine in code:
+(section 7). To use an engine directly in Java:
 
 ```java
 MatchingEngine engine = new OptimizedMatchingEngine(); // or new NaiveMatchingEngine()
@@ -96,6 +97,46 @@ System.out.println(trades);           // two trades, both at price 100
 System.out.println(engine.bestAsk()); // OptionalInt[100]
 System.out.println(engine.cancel(2)); // true
 System.out.println(engine.bestAsk()); // OptionalInt.empty
+```
+
+### 5.1. How to run the REST API
+
+From the repository root:
+
+```powershell
+mvn spring-boot:run
+```
+
+The API starts at `http://localhost:8080`. Use `-Dmatchbook.engine=naive` to start with the naive engine instead of the default optimized engine:
+
+```powershell
+mvn spring-boot:run -Dmatchbook.engine=naive
+```
+
+Verify it with:
+
+```powershell
+Invoke-RestMethod http://localhost:8080/api/health
+```
+
+### 5.2. How to run the React dashboard
+
+From `MatchBook-Frontend/`:
+
+```powershell
+npm install
+npm run dev -- --host 0.0.0.0
+```
+
+Open `http://localhost:5173/`. The dashboard connects to `http://localhost:8080` by default; override it with `VITE_API_BASE_URL` in a frontend `.env` file.
+
+### 5.3. Run a full local session
+
+Use two terminals:
+
+```text
+Terminal 1: mvn spring-boot:run
+Terminal 2: cd MatchBook-Frontend && npm run dev
 ```
 
 ## 6. How to run tests
@@ -136,26 +177,38 @@ How to read the results:
 - **Same work:** both engines replay the same stream. If any trade, event result or final book differs, the benchmark stops and reports nothing for that size.
 - **Insertion** covers orders that rest without trading. It includes checking whether they can trade, so the naive engine searches the other side here too.
 - **Matching** covers marketable orders, and **cancellation** covers cancellations.
-- **Peak memory** is what the engine still holds at the end of the stream, when it is about at its fullest. It excludes temporary garbage and the `Order` objects, which are created before timing starts.
+- **Peak memory** reports the retained heap delta after garbage collection at the end of the stream; it is not a continuous peak heap measurement. The benchmark excludes temporary garbage and the `Order` objects, which are created before timing starts.
 - **Partial fills** are trades that leave the resting order with quantity still to trade.
 - **Clock cost:** each event includes one clock reading, which adds a small, similar cost to both engines.
 - **Reproducible:** the stream uses a fixed seed, so trades, partial fills, cancellations and book size are the same on every run. Times and memory vary.
 
-### Results so far (provisional)
+### Results currently recorded
 
-Averages of 5 runs on an Intel i7-1185G7 with JDK 17. **The laptop was on battery**, and an earlier trial ran
-about twice as fast at the two larger sizes, so the exact times are not reliable yet.
+`benchmark-results/benchmark.csv` currently contains 10,000-event measurements with 2 runs for both engines:
 
-| Events | Naive | Optimized | Naive / optimized time | Naive memory | Optimized memory |
-|---|---|---|---|---|---|
-| 10,000 | 19.8 ms | 3.9 ms | 5.1x | 0.3 MB | 0.4 MB |
-| 50,000 | 1,477.4 ms | 52.1 ms | 28.3x | 1.4 MB | 2.7 MB |
-| 100,000 | 10,311.0 ms | 111.7 ms | 92.3x | 3.0 MB | 6.4 MB |
+| Engine | Average total | Min–max | Average latency | Throughput | Peak retained memory |
+|---|---:|---:|---:|---:|---:|
+| Naive | 18.682 ms | 17.981–19.383 ms | 1,868.2 ns/event | 535,279 events/sec | 0.27 MB |
+| Optimized | 5.388 ms | 4.061–6.715 ms | 538.8 ns/event | 1,855,856 events/sec | 0.41 MB |
 
-The optimized engine was faster at all three sizes but used more memory. **500,000 and 1,000,000 events have
-not been measured**, so we make no claim about them.
+In this small sample, the optimized engine averaged about **3.47× faster** overall. These results are not a claim about 50,000, 100,000, 500,000, or 1,000,000 events because they have not been recorded in the current CSV.
 
-## 8. Time complexity comparison
+## 9. REST API and dashboard
+
+The Spring Boot API exposes health, order submission, cancellation, order book, trade history, and best-price endpoints. CORS allows the Vite server at `http://localhost:5173`.
+
+The React dashboard provides:
+
+- Live trading with BUY/SELL order entry
+- Order cancellation by order ID
+- Live best bid, best ask, spread, active orders, and trade history
+- Separate bid/ask order-book views
+- Benchmark charts loaded from `benchmark-results/benchmark.csv`
+- Loading, empty, disconnected, stale, and error states
+
+See `MatchBook-Frontend/README.md` for frontend architecture and feature details.
+
+## 10. Time complexity comparison
 
 These describe how the work grows in theory. They are not measurements.
 
